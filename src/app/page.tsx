@@ -3,6 +3,7 @@ import Hakcipta from "@/components/Hakcipta";
 import { buatClientAdmin } from "@/lib/supabase/admin";
 import { KOLOM_SESI, jam, labelSesi, sekarangWIB, terbukaSekarang, type Sesi } from "@/lib/sesi";
 import { sasaranSesi } from "@/lib/sesi-server";
+import { LABEL_MATERI, urutkanMateri, type BarisMateri } from "@/lib/materi";
 import { formatTanggal } from "@/lib/waktu";
 import FormAbsen from "./FormAbsen";
 
@@ -26,8 +27,14 @@ export default async function HalamanAbsen({ searchParams }: { searchParams: Pro
 
   let berikut: Sesi[] = [];
   let peserta: { id: string; nama: string; kategori: string }[] = [];
+  let materi: BarisMateri[] = [];
   if (aktif) {
-    peserta = (await sasaranSesi(aktif)).map((p) => ({ id: p.id, nama: p.nama_lengkap, kategori: p.kategori }));
+    const [sasaran, { data: mat }] = await Promise.all([
+      sasaranSesi(aktif),
+      db.from("materi_sesi").select("jenis, judul_atau_bagian, halaman, materi_penunjang").eq("sesi_id", aktif.id),
+    ]);
+    peserta = sasaran.map((p) => ({ id: p.id, nama: p.nama_lengkap, kategori: p.kategori }));
+    materi = urutkanMateri((mat ?? []) as BarisMateri[]);
   } else {
     const { data: b } = await db
       .from("sesi")
@@ -58,6 +65,19 @@ export default async function HalamanAbsen({ searchParams }: { searchParams: Pro
       {aktif ? (
         <>
           <p className="rounded-2xl bg-hijau-muda px-4 py-2 text-sm font-bold text-hijau-tua">{labelSesi(aktif)}</p>
+          {materi.length > 0 && (
+            <section aria-label="Materi hari ini" className="rounded-3xl bg-hijau p-5 text-white">
+              <p className="text-xs font-bold uppercase tracking-widest">Materi Hari Ini</p>
+              <ul className="mt-2 flex flex-col gap-2">
+                {materi.map((m) => (
+                  <li key={m.jenis}>
+                    <p className="text-base font-extrabold">{LABEL_MATERI[m.jenis]}: {m.judul_atau_bagian}{m.halaman ? ` · Hal. ${m.halaman}` : ""}</p>
+                    {m.materi_penunjang && <p className="text-sm">Penunjang: {m.materi_penunjang}</p>}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
           <FormAbsen key={aktif.id} sesiId={aktif.id} peserta={peserta} />
         </>
       ) : (
