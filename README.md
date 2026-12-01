@@ -1,7 +1,8 @@
 # Sistem Absensi Pengajian Remaja
 
 Modul 1 (fondasi): login nama pengguna, role Admin dan Pengurus, kerangka navigasi responsif, dan menu Akun untuk Admin.
-Modul 2: peserta (daftar, tambah, ubah, nonaktifkan, pindah kategori) dan impor Excel dengan template.
+Modul 2: peserta (daftar, tambah, ubah, nonaktifkan, hapus oleh Admin, pindah kategori) dan impor Excel dengan template.
+Modul 3: jadwal sesi rutin dan event, halaman absensi peserta, absensi massal, buka/tutup absensi, dan penutupan otomatis.
 Modul berikutnya (peserta, absensi, materi, laporan, dll.) ditambahkan bertahap.
 
 ## Yang dipakai
@@ -15,7 +16,7 @@ Next.js (App Router) + TypeScript + Tailwind CSS, Supabase (database, login), Ve
 
 ### 2. Buat proyek Supabase
 1. Di supabase.com, buat proyek baru. Pilih wilayah terdekat (Singapore) dan simpan kata sandi database.
-2. Buka **SQL Editor**. Tempel seluruh isi `supabase/migrations/0001_fondasi.sql`, lalu **Run**. Lalu tempel isi `supabase/migrations/0002_hak_akses.sql`, **Run** (memberi hak akses tabel, wajib untuk proyek Supabase baru). Terakhir tempel isi `supabase/migrations/0003_peserta.sql`, **Run** (Modul 2: peserta).
+2. Buka **SQL Editor**. Tempel seluruh isi `supabase/migrations/0001_fondasi.sql`, lalu **Run**. Lalu tempel isi `supabase/migrations/0002_hak_akses.sql`, **Run** (memberi hak akses tabel, wajib untuk proyek Supabase baru). Lalu tempel isi `supabase/migrations/0003_peserta.sql`, **Run** (Modul 2: peserta). Terakhir tempel isi `supabase/migrations/0004_sesi_absensi.sql`, **Run** (Modul 3: sesi dan absensi).
 3. Buka **Authentication > Sign In / Providers**, lalu **matikan** pilihan yang mengizinkan pendaftaran pengguna baru (Allow new users to sign up). Akun hanya boleh dibuat Admin.
 4. Buka **Project Settings > API**. Catat tiga nilai: Project URL, kunci publik (anon atau publishable), dan kunci rahasia (service role atau secret).
 
@@ -44,3 +45,15 @@ Buka http://localhost:3000, klik **Pengurus? Masuk**, lalu masuk dengan akun Adm
 ## Catatan
 - Nama pengguna dipetakan ke email internal (`nama@pengajian.example.com`) hanya agar cocok dengan Supabase. Email tidak pernah dikirim.
 - Pembatasan percobaan login berulang dan batas sesi tidak aktif ditambahkan di modul pemolesan akhir.
+
+## Kecepatan di Vercel
+- `vercel.json` mengatur fungsi server di wilayah **Singapura (sin1)**. Pilih wilayah database Supabase yang sama (Singapore). Kalau database kamu di wilayah lain, ubah nilai `regions` di `vercel.json` ke wilayah terdekat dengannya.
+- Setelah deploy, cek di Vercel: **Settings > Functions > Function Region** harus sama dengan wilayah Supabase.
+
+## Penutupan sesi otomatis (cron-job.org)
+1. Buat kata kunci acak yang panjang, isi sebagai `CRON_SECRET` di `.env.local` dan di Environment Variables Vercel, lalu deploy ulang.
+2. Di cron-job.org, buat pekerjaan baru:
+   - URL: `https://ALAMAT-WEBSITEMU.vercel.app/api/cron/tutup-sesi`
+   - Jadwal: setiap 10 menit
+   - Di bagian **Advanced > Headers**, tambahkan `Authorization` dengan nilai `Bearer KATA_KUNCI_RAHASIA`
+3. Cron harian bawaan Vercel (00.05 WIB) ikut berjalan sebagai cadangan lewat `vercel.json`.

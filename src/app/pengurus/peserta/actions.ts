@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { wajibLogin } from "@/lib/auth";
+import { wajibAdmin, wajibLogin } from "@/lib/auth";
 import { buatClientAdmin } from "@/lib/supabase/admin";
 import { catatLog } from "@/lib/log";
 import { bacaJenisKelamin, bacaTanggal } from "@/lib/peserta";
@@ -156,4 +156,19 @@ export async function pindahKategori(_: HasilPeserta, formData: FormData): Promi
   });
   revalidatePath("/pengurus/peserta");
   return { sukses: true, jumlah: ids.length };
+}
+
+// Hanya Admin. Menghapus peserta beserta riwayat kategori (dan nanti riwayat absensinya).
+export async function hapusPeserta(formData: FormData): Promise<void> {
+  const pelaku = await wajibAdmin();
+  const id = String(formData.get("id") ?? "");
+  if (!id) return;
+
+  const db = buatClientAdmin();
+  const { data } = await db.from("peserta").select("nama_lengkap").eq("id", id).maybeSingle();
+  const nama = (data as { nama_lengkap: string } | null)?.nama_lengkap;
+  await db.from("peserta").delete().eq("id", id);
+  await catatLog({ penggunaId: pelaku.id, aksi: "Menghapus peserta permanen", objek: "peserta", objekId: id, sebelum: { nama } });
+  revalidatePath("/pengurus/peserta");
+  redirect("/pengurus/peserta");
 }

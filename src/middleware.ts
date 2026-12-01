@@ -2,13 +2,9 @@ import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
 type CookieParaSet = { name: string; value: string; options: CookieOptions };
-type BarisProfil = {
-  aktif: boolean;
-  wajib_ganti_sandi: boolean;
-  role: { nama: string } | { nama: string }[] | null;
-};
 
-// Menyegarkan sesi login dan menjaga halaman pengurus, admin, dan ganti sandi.
+// Hanya menyegarkan sesi dan memastikan sudah login. Pemeriksaan role, status aktif, dan
+// kewajiban ganti sandi dilakukan di layout (satu kali per permintaan) agar navigasi tetap cepat.
 export async function middleware(request: NextRequest) {
   let response = NextResponse.next({ request });
 
@@ -29,38 +25,15 @@ export async function middleware(request: NextRequest) {
     },
   );
 
-  const alihkan = (tujuan: string) => {
+  const { data } = await supabase.auth.getClaims();
+  if (!data?.claims) {
     const url = request.nextUrl.clone();
-    url.pathname = tujuan;
+    url.pathname = "/masuk";
     url.search = "";
-    const hasil = NextResponse.redirect(url);
-    response.cookies.getAll().forEach((c) => hasil.cookies.set(c));
-    return hasil;
-  };
-
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return alihkan("/masuk");
-
-  const { data } = await supabase
-    .from("profil")
-    .select("aktif, wajib_ganti_sandi, role:role_id(nama)")
-    .eq("id", user.id)
-    .single();
-  const profil = data as unknown as BarisProfil | null;
-
-  if (!profil || !profil.aktif) {
-    await supabase.auth.signOut();
-    return alihkan("/masuk");
+    const arah = NextResponse.redirect(url);
+    response.cookies.getAll().forEach((c) => arah.cookies.set(c));
+    return arah;
   }
-
-  const path = request.nextUrl.pathname;
-  if (profil.wajib_ganti_sandi && path !== "/ganti-sandi") return alihkan("/ganti-sandi");
-
-  const role = Array.isArray(profil.role) ? profil.role[0] : profil.role;
-  if (path.startsWith("/admin") && role?.nama !== "Admin") return alihkan("/pengurus");
-
   return response;
 }
 

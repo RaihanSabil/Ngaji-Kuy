@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { redirect } from "next/navigation";
 import { buatClientServer } from "@/lib/supabase/server";
 
@@ -27,17 +28,18 @@ type BarisProfil = {
   role: { nama: string } | { nama: string }[] | null;
 };
 
-export async function ambilProfil(): Promise<Profil | null> {
+// Dibungkus cache: dalam satu permintaan, profil hanya diambil sekali.
+// getClaims memeriksa token secara lokal (tanpa perjalanan ke server Supabase) bila memungkinkan.
+export const ambilProfil = cache(async (): Promise<Profil | null> => {
   const supabase = await buatClientServer();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return null;
+  const { data: klaim } = await supabase.auth.getClaims();
+  const id = klaim?.claims?.sub;
+  if (!id) return null;
 
   const { data } = await supabase
     .from("profil")
     .select("id, nama_pengguna, nama_lengkap, aktif, wajib_ganti_sandi, role:role_id(nama)")
-    .eq("id", user.id)
+    .eq("id", id)
     .single();
   if (!data) return null;
 
@@ -51,7 +53,7 @@ export async function ambilProfil(): Promise<Profil | null> {
     aktif: baris.aktif,
     wajib_ganti_sandi: baris.wajib_ganti_sandi,
   };
-}
+});
 
 export async function wajibLogin(): Promise<Profil> {
   const profil = await ambilProfil();

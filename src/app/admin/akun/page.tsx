@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { wajibAdmin } from "@/lib/auth";
 import { buatClientAdmin } from "@/lib/supabase/admin";
 import { kartuKelas, tombolSekunder } from "@/components/gaya";
@@ -48,6 +49,7 @@ export default async function HalamanAkun() {
                   </div>
                 </div>
                 <div className="flex flex-wrap items-start justify-end gap-2">
+                  <Link href={`/admin/akun/${a.id}`} className={tombolSekunder}>Ubah</Link>
                   <TombolAturUlang id={a.id} />
                   {!diriSendiri && (
                     <form action={ubahStatusAkun}>

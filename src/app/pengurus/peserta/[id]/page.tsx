@@ -1,17 +1,18 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { wajibLogin } from "@/lib/auth";
+import TombolHapus from "@/components/TombolHapus";
 import { buatClientAdmin } from "@/lib/supabase/admin";
 import { kartuKelas, tombolSekunder } from "@/components/gaya";
 import { formatTanggal } from "@/lib/waktu";
 import FormPeserta from "../FormPeserta";
-import { ubahStatusPeserta } from "../actions";
+import { hapusPeserta, ubahStatusPeserta } from "../actions";
 
 type Nama = { nama: string } | { nama: string }[] | null;
 const ambilNama = (n: Nama) => (Array.isArray(n) ? n[0]?.nama : n?.nama) ?? "";
 
 export default async function UbahPeserta({ params }: { params: Promise<{ id: string }> }) {
-  await wajibLogin();
+  const saya = await wajibLogin();
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
 
@@ -70,6 +71,14 @@ export default async function UbahPeserta({ params }: { params: Promise<{ id: st
           <button type="submit" className={tombolSekunder}>{aktif ? "Nonaktifkan peserta" : "Aktifkan peserta"}</button>
         </form>
       </div>
+
+      {saya.peran === "Admin" && (
+        <div className={`${kartuKelas} flex flex-col gap-3`}>
+          <h2 className="text-lg font-extrabold">Hapus peserta</h2>
+          <p className="text-sm text-redup">Khusus Admin. Untuk peserta yang sudah pindah, menikah, atau pergi, nonaktifkan saja agar riwayat absennya tetap ada. Hapus dipakai untuk data yang salah atau ganda.</p>
+          <TombolHapus aksi={hapusPeserta} id={p.id} label="Hapus peserta permanen" peringatan={`Hapus ${p.nama_lengkap} secara permanen? Riwayat kategori dan semua riwayat absennya ikut terhapus dan tidak bisa dikembalikan.`} />
+        </div>
+      )}
 
       <div className={`${kartuKelas} flex flex-col gap-2`}>
         <h2 className="text-lg font-extrabold">Riwayat kategori</h2>
