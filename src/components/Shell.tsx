@@ -20,6 +20,7 @@ export const menuAdmin = [
   { href: "/admin/akun", label: "Akun" },
   { href: "/admin/pengaturan", label: "Pengaturan" },
   { href: "/admin/log", label: "Activity log" },
+  { href: "/admin/cadangan", label: "Cadangan" },
 ];
 
 function TombolKeluar({ kelas }: { kelas: string }) {

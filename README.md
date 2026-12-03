@@ -57,3 +57,15 @@ Buka http://localhost:3000, klik **Pengurus? Masuk**, lalu masuk dengan akun Adm
    - Jadwal: setiap 10 menit
    - Di bagian **Advanced > Headers**, tambahkan `Authorization` dengan nilai `Bearer KATA_KUNCI_RAHASIA`
 3. Cron harian bawaan Vercel (00.05 WIB) ikut berjalan sebagai cadangan lewat `vercel.json`.
+
+## Daftar periksa akhir sebelum dipakai
+1. SQL sudah dijalankan berurutan: 0001 sampai 0007.
+2. Penyimpanan Supabase punya dua bucket privat: `dokumentasi` dan `kas`.
+3. Environment Variables di Vercel terisi: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `CRON_SECRET`.
+4. Pendaftaran pengguna baru di Supabase dimatikan (Authentication).
+5. cron-job.org memanggil `/api/cron/tutup-sesi` setiap 10 menit (sekaligus menutup sesi, menghapus foto lewat 3 bulan, dan menjaga database tetap aktif).
+6. Unduh **Cadangan** (menu Admin) setiap awal bulan dan simpan di Google Drive.
+
+## Keamanan
+- Percobaan login salah 5 kali untuk satu nama pengguna (atau 20 kali dari satu alamat) mengunci login 15 menit.
+- Sesi otomatis berakhir jika 12 jam tidak ada aktivitas (ubah `BATAS_DIAM_MS` di `src/middleware.ts`).
