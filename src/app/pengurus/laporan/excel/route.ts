@@ -47,6 +47,11 @@ export async function GET(request: NextRequest) {
   Object.entries(lap.catatan).forEach(([kel, c]) => { if (c) mat.addRow([kel, "Catatan tambahan", "", c]); });
   tebal(mat);
 
+  const mus = buku.addWorksheet("Mustin PH");
+  mus.columns = [{ header: "Tanggal", width: 14 }, { header: "Pokok masalah", width: 50 }, { header: "Penyelesaian", width: 50 }, { header: "Status", width: 16 }, { header: "Tindak lanjut", width: 30 }];
+  lap.mustin.forEach((m) => m.poin.forEach((p) => mus.addRow([m.tanggal, p.pokok, p.penyelesaian, p.status, p.tindak])));
+  tebal(mus);
+
   const isi = await buku.xlsx.writeBuffer();
   return new NextResponse(new Uint8Array(isi as ArrayBuffer), {
     headers: {

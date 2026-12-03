@@ -1,6 +1,7 @@
 import { timingSafeEqual } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
 import { tutupSesiLewat } from "@/lib/sesi-server";
+import { hapusFotoKedaluwarsa } from "@/lib/penyimpanan";
 
 export const dynamic = "force-dynamic";
 
@@ -19,7 +20,8 @@ function diizinkan(request: NextRequest): boolean {
 export async function GET(request: NextRequest) {
   if (!diizinkan(request)) return new NextResponse("Tidak diizinkan", { status: 401 });
   const hasil = await tutupSesiLewat();
-  return NextResponse.json({ ok: true, ...hasil });
+  const fotoDihapus = await hapusFotoKedaluwarsa();
+  return NextResponse.json({ ok: true, ...hasil, fotoDihapus });
 }
 
 export const POST = GET;

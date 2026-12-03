@@ -130,6 +130,47 @@ function buatSlide(l: LaporanBulanan): ReactNode[] {
     );
   });
 
+  l.mustin.forEach((m, mi) => {
+    const bagian = bagi(m.poin, 4);
+    bagian.forEach((poin, i) => {
+      slide.push(
+        <Slide key={`mustin-${mi}-${i}`} judul="Mustin PH" sub={`${new Date(`${m.tanggal}T00:00:00Z`).toLocaleDateString("id-ID", { timeZone: "UTC", day: "numeric", month: "long", year: "numeric" })}${bagian.length > 1 ? ` · bagian ${i + 1} dari ${bagian.length}` : ""}`}>
+          <div className="rounded-[1.6cqw] bg-white p-[1cqw]">
+            <table className="w-full text-[1.6cqw]">
+              <thead><tr className="bg-hijau-muda text-left text-[1.4cqw] font-extrabold text-hijau-tua"><th className="p-[0.8cqw]">Pokok masalah (pembahasan)</th><th className="p-[0.8cqw]">Penyelesaian masalah (keputusan)</th><th className="p-[0.8cqw]">Status</th><th className="p-[0.8cqw]">Tindak lanjut</th></tr></thead>
+              <tbody>
+                {poin.map((p, j) => (
+                  <tr key={j} className={`align-top ${j % 2 ? "bg-krem/60" : ""}`}>
+                    <td className="p-[0.8cqw] font-bold">{p.pokok}</td><td className="p-[0.8cqw]">{p.penyelesaian || "-"}</td>
+                    <td className="p-[0.8cqw]"><span className={`rounded-full px-[1cqw] py-[0.2cqw] text-[1.3cqw] font-extrabold ${p.status === "Selesai" ? "bg-hijau-muda text-hijau-tua" : p.status === "Belum selesai" ? "bg-kuning-muda text-kuning-tua" : "bg-sky-100 text-sky-900"}`}>{p.status}</span></td>
+                    <td className="p-[0.8cqw]">{p.tindak || "-"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Slide>,
+      );
+    });
+  });
+
+  l.dokumentasi.forEach((d, di) => {
+    slide.push(
+      <Slide key={`dok-${di}`} judul={d.judul} sub={d.tampilTanggal && d.tanggal ? new Date(`${d.tanggal}T00:00:00Z`).toLocaleDateString("id-ID", { timeZone: "UTC", day: "numeric", month: "long", year: "numeric" }) : "Dokumentasi kegiatan"}>
+        {d.foto.length === 0 ? (
+          <p className="text-[2cqw] text-redup">Foto sudah tidak tersedia.</p>
+        ) : (
+          <div className={`grid h-full gap-[1.2cqw] ${d.foto.length === 1 ? "grid-cols-1" : d.foto.length <= 4 ? "grid-cols-2" : "grid-cols-3"}`}>
+            {d.foto.map((u, k) => (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img key={k} src={u} alt={`Foto ${d.judul}`} className="h-full max-h-[34cqw] w-full rounded-[1.4cqw] bg-white object-cover" />
+            ))}
+          </div>
+        )}
+      </Slide>,
+    );
+  });
+
   slide.push(
     <div key="penutup" className="flex h-full w-full flex-col items-center justify-center gap-[1.6cqw] bg-hijau text-center text-white">
       <p className="text-[6cqw] font-extrabold">Terima kasih</p>

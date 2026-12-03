@@ -112,6 +112,42 @@ export default async function LaporanBulanan({ searchParams }: { searchParams: P
           </ul>
         )}
       </section>
+
+      <section className="flex flex-col gap-2">
+        <h2 className="text-sm font-extrabold uppercase tracking-wide text-redup">Mustin PH bulan ini</h2>
+        {lap.mustin.length === 0 && <div className={kartuKelas}><p className="text-sm text-redup">Tidak ada Mustin bulan ini.</p></div>}
+        {lap.mustin.map((m) => (
+          <div key={m.tanggal} className={`${kartuKelas} flex flex-col gap-2`}>
+            <p className="font-extrabold">{formatTanggal(m.tanggal)}</p>
+            {m.poin.map((p, i) => (
+              <div key={i} className="rounded-xl bg-krem p-3 text-sm">
+                <p className="font-extrabold">{p.pokok}</p>
+                <p className="text-redup">Keputusan: {p.penyelesaian || "-"}</p>
+                <p className="mt-1 text-xs font-extrabold">{p.status}{p.tindak ? ` · ${p.tindak}` : ""}</p>
+              </div>
+            ))}
+          </div>
+        ))}
+      </section>
+
+      <section className="flex flex-col gap-2">
+        <h2 className="text-sm font-extrabold uppercase tracking-wide text-redup">Dokumentasi bulan ini</h2>
+        {lap.dokumentasi.length === 0 && <div className={kartuKelas}><p className="text-sm text-redup">Tidak ada dokumentasi bulan ini.</p></div>}
+        <div className="grid gap-3 md:grid-cols-2">
+          {lap.dokumentasi.map((d, i) => (
+            <div key={i} className={`${kartuKelas} flex flex-col gap-2`}>
+              <p className="font-extrabold">{d.judul}{d.tampilTanggal && d.tanggal ? ` · ${formatTanggal(d.tanggal)}` : ""}</p>
+              <div className="grid grid-cols-3 gap-1.5">
+                {d.foto.map((u, k) => (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img key={k} src={u} alt="" className="aspect-square w-full rounded-xl bg-krem object-cover" />
+                ))}
+              </div>
+              {d.foto.length === 0 && <p className="text-xs text-redup">Foto sudah dihapus otomatis.</p>}
+            </div>
+          ))}
+        </div>
+      </section>
     </div>
   );
 }

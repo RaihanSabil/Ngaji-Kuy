@@ -1,6 +1,7 @@
 import "server-only";
 import { buatClientAdmin } from "@/lib/supabase/admin";
 import { LABEL_MATERI, urutkanMateri, type JenisMateri } from "@/lib/materi";
+import { BUCKET_FOTO, tautanFile } from "@/lib/penyimpanan";
 
 export type Kriteria = "Baik" | "Cukup" | "Kurang" | "Sangat kurang" | "-";
 export const URUTAN_KRITERIA: Exclude<Kriteria, "-">[] = ["Baik", "Cukup", "Kurang", "Sangat kurang"];
@@ -21,7 +22,11 @@ export type EventBaris = { judul: string; tanggal: string; hadir: number; sasara
 export type MateriBaris = { tanggal: string; jenis: JenisMateri; judul: string; halaman: string | null; penunjang: string | null };
 export type TargetBaris = { periode: string; quran: string; hadist: string } | null;
 
+export type MustinLaporan = { tanggal: string; poin: { pokok: string; penyelesaian: string; status: string; tindak: string }[] };
+export type DokumentasiLaporan = { judul: string; tanggal: string | null; tampilTanggal: boolean; foto: string[] };
+
 export type LaporanBulanan = {
+  mustin: MustinLaporan[]; dokumentasi: DokumentasiLaporan[];
   bulan: string; namaBulan: string; ambangBaik: number;
   kelompok: StatKelompok[]; sensus: SensusBaris[]; event: EventBaris[];
   materi: Record<string, MateriBaris[]>; target: Record<string, TargetBaris>; catatan: Record<string, string>;
@@ -220,7 +225,27 @@ export async function ambilLaporanBulanan(bulan: string): Promise<LaporanBulanan
     catatan[k.nama] = (cat as { isi_catatan: string } | null)?.isi_catatan ?? "";
   }
 
-  return { bulan, namaBulan: namaBulanID(bulan), ambangBaik: ambang, kelompok, sensus: [...petaSensus.values()], event, materi, target, catatan, persenLalu, ringkasan };
+  // Mustin PH dan dokumentasi bulan ini.
+  const { data: mu } = await db.from("mustin").select("tanggal, mustin_poin(urutan, pokok_masalah, penyelesaian, status, tindak_lanjut)").gte("tanggal", mulai).lt("tanggal", sebelum).order("tanggal");
+  const mustin: MustinLaporan[] = ((mu ?? []) as unknown as { tanggal: string; mustin_poin: { urutan: number; pokok_masalah: string; penyelesaian: string | null; status: string; tindak_lanjut: string | null }[] }[]).map((m) => ({
+    tanggal: m.tanggal,
+    poin: m.mustin_poin.slice().sort((a, b) => a.urutan - b.urutan).map((p) => ({ pokok: p.pokok_masalah, penyelesaian: p.penyelesaian ?? "", status: p.status, tindak: p.tindak_lanjut === "Forum besar" ? "Forum besar bersama orang tua" : (p.tindak_lanjut ?? "") })),
+  }));
+
+  const { data: dk } = await db
+    .from("dokumentasi")
+    .select("judul, tanggal_kegiatan, tampilkan_tanggal, dokumentasi_foto(berkas, diunggah_pada, dihapus_pada)")
+    .or(`and(tanggal_kegiatan.gte.${mulai},tanggal_kegiatan.lt.${sebelum}),and(tanggal_kegiatan.is.null,dibuat_pada.gte.${mulai},dibuat_pada.lt.${sebelum})`)
+    .order("dibuat_pada");
+  type BarisDok = { judul: string; tanggal_kegiatan: string | null; tampilkan_tanggal: boolean; dokumentasi_foto: { berkas: string; diunggah_pada: string; dihapus_pada: string | null }[] };
+  const barisDok = (dk ?? []) as unknown as BarisDok[];
+  const urlFoto = await tautanFile(BUCKET_FOTO, barisDok.flatMap((d) => d.dokumentasi_foto.filter((f) => !f.dihapus_pada).map((f) => f.berkas)), 14400);
+  const dokumentasi: DokumentasiLaporan[] = barisDok.map((d) => ({
+    judul: d.judul, tanggal: d.tanggal_kegiatan, tampilTanggal: d.tampilkan_tanggal,
+    foto: d.dokumentasi_foto.filter((f) => !f.dihapus_pada).sort((a, b) => a.diunggah_pada.localeCompare(b.diunggah_pada)).flatMap((f) => { const u = urlFoto.get(f.berkas); return u ? [u] : []; }),
+  }));
+
+  return { mustin, dokumentasi, bulan, namaBulan: namaBulanID(bulan), ambangBaik: ambang, kelompok, sensus: [...petaSensus.values()], event, materi, target, catatan, persenLalu, ringkasan };
 }
 
 export const labelJenisMateri = (j: JenisMateri) => LABEL_MATERI[j];

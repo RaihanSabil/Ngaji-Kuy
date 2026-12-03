@@ -59,6 +59,31 @@ export default async function CetakLaporan({ searchParams }: { searchParams: Pro
         {l.event.map((e, i) => <li key={i}>{e.judul} · {formatTanggal(e.tanggal)} · hadir {e.hadir} dari {e.sasaran}</li>)}
         {l.event.length === 0 && <li>Tidak ada event yang selesai bulan ini.</li>}
       </ul>
+      <h2 className="mb-1 mt-4 font-extrabold">Mustin PH</h2>
+      {l.mustin.length === 0 && <p>Tidak ada Mustin bulan ini.</p>}
+      {l.mustin.map((m) => (
+        <div key={m.tanggal} className="mb-2 break-inside-avoid">
+          <p className="font-bold">{formatTanggal(m.tanggal)}</p>
+          <table className="w-full border-collapse text-left">
+            <thead><tr className="bg-neutral-100"><th className="border p-1">Pokok masalah</th><th className="border p-1">Keputusan</th><th className="border p-1">Status</th><th className="border p-1">Tindak lanjut</th></tr></thead>
+            <tbody>{m.poin.map((p, i) => <tr key={i}><td className="border p-1">{p.pokok}</td><td className="border p-1">{p.penyelesaian || "-"}</td><td className="border p-1">{p.status}</td><td className="border p-1">{p.tindak || "-"}</td></tr>)}</tbody>
+          </table>
+        </div>
+      ))}
+
+      <h2 className="mb-1 mt-4 font-extrabold">Dokumentasi</h2>
+      {l.dokumentasi.length === 0 && <p>Tidak ada dokumentasi bulan ini.</p>}
+      {l.dokumentasi.map((d, i) => (
+        <div key={i} className="mb-3 break-inside-avoid">
+          <p className="font-bold">{d.judul}{d.tampilTanggal && d.tanggal ? ` · ${formatTanggal(d.tanggal)}` : ""}</p>
+          <div className="mt-1 grid grid-cols-3 gap-2">
+            {d.foto.map((u, k) => (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img key={k} src={u} alt="" className="aspect-[4/3] w-full object-cover" />
+            ))}
+          </div>
+        </div>
+      ))}
       <p className="mt-6 text-center text-xs text-neutral-500">Develop by RaTSa🕸️</p>
     </main>
   );

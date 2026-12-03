@@ -93,6 +93,7 @@ export default async function HalamanAbsen({ searchParams }: { searchParams: Pro
         </div>
       )}
 
+      <div className="rounded-2xl bg-hijau-muda px-4 py-3 text-center text-sm">Mau bayar uang kas? <Link href="/uang-kas" className="font-extrabold text-hijau-tua underline">Klik aja di sini</Link></div>
       <Link href="/masuk" className="mt-2 text-center text-sm font-extrabold text-hijau-tua">Pengurus? Masuk</Link>
       <Hakcipta />
     </main>
