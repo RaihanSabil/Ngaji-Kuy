@@ -12,9 +12,9 @@ export default function NavLink({ href, varian, children }: Props) {
 
   const dasar =
     varian === "sisi"
-      ? "flex min-h-11 items-center rounded-xl px-3 text-sm font-extrabold"
-      : "flex min-h-14 flex-1 items-center justify-center text-xs font-extrabold";
-  const warna = aktif ? "bg-hijau-muda text-hijau-tua" : "text-redup";
+      ? "flex min-h-11 items-center rounded-full px-4 text-sm font-extrabold"
+      : "flex min-h-12 flex-1 items-center justify-center rounded-full text-xs font-extrabold";
+  const warna = aktif ? "bg-hijau text-white" : "text-redup hover:bg-hijau-muda";
 
   return (
     <Link href={href} aria-current={aktif ? "page" : undefined} className={`${dasar} ${warna}`}>

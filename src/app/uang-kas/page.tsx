@@ -1,5 +1,6 @@
 import Link from "next/link";
 import Hakcipta from "@/components/Hakcipta";
+import Logo from "@/components/Logo";
 import { buatClientAdmin } from "@/lib/supabase/admin";
 import { BUCKET_KAS, tautanFile } from "@/lib/penyimpanan";
 import SalinNomor from "./SalinNomor";
@@ -23,7 +24,8 @@ export default async function UangKas() {
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col gap-4 px-5 py-8">
       <Link href="/" className="text-sm font-extrabold text-hijau-tua">← Kembali ke absensi</Link>
-      <h1 className="text-3xl font-extrabold">Bayar Uang Kas</h1>
+      <Logo varian="kata" lebar={190} kelas="mx-auto" />
+      <h1 className="text-3xl font-extrabold text-hijau-tua">Bayar Uang Kas</h1>
 
       <section className="rounded-3xl bg-hijau p-5 text-white">
         <p className="text-sm font-bold">Nominal uang kas</p>
@@ -54,7 +56,7 @@ export default async function UangKas() {
         ))}
       </section>
 
-      <p className="rounded-2xl bg-hijau-muda px-4 py-3 text-sm font-bold text-teks">Jangan lupa kirim bukti pembayaran ke pengurus</p>
+      <p className="rounded-3xl bg-kuning-muda px-5 py-4 text-sm font-bold text-teks">Jangan lupa kirim bukti pembayaran ke pengurus</p>
       <Hakcipta />
     </main>
   );

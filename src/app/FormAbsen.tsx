@@ -5,12 +5,14 @@ import { kirimAbsen, type HasilAbsen } from "./absen-actions";
 import { inputKelas, tombolUtama } from "@/components/gaya";
 
 type Peserta = { id: string; nama: string; kategori: string };
+const STATUS = ["Hadir", "Izin", "Sakit"] as const;
 
 export default function FormAbsen({ sesiId, peserta }: { sesiId: string; peserta: Peserta[] }) {
   const [hasil, aksi, proses] = useActionState<HasilAbsen, FormData>(kirimAbsen, undefined);
   const [cari, setCari] = useState("");
   const [terbuka, setTerbuka] = useState(false);
   const [dipilih, setDipilih] = useState<Peserta | null>(null);
+  const [status, setStatus] = useState<(typeof STATUS)[number]>("Hadir");
   const [selesai, setSelesai] = useState(false);
   const [peringatan, setPeringatan] = useState(false);
   const tombolOk = useRef<HTMLButtonElement>(null);
@@ -32,26 +34,28 @@ export default function FormAbsen({ sesiId, peserta }: { sesiId: string; peserta
     setSelesai(false);
     setDipilih(null);
     setCari("");
+    setStatus("Hadir");
   };
 
   if (selesai) {
     return (
-      <div role="status" className="flex flex-col gap-3 rounded-3xl bg-white p-6 text-center shadow-sm">
+      <div role="status" className="flex flex-col gap-3 rounded-3xl bg-white p-6 text-center">
         <p className="text-2xl font-extrabold text-hijau-tua">Absensi tercatat</p>
         <p className="text-redup">Terima kasih, {hasil?.nama}.</p>
-        <button type="button" onClick={ulangi} className="mx-auto inline-flex h-11 items-center rounded-xl border-[1.5px] border-garis px-5 text-sm font-extrabold text-hijau-tua">Absen untuk nama lain</button>
+        <button type="button" onClick={ulangi} className="mx-auto inline-flex h-11 items-center rounded-full border-[1.5px] border-garis bg-white px-5 text-sm font-extrabold text-hijau-tua">Absen untuk nama lain</button>
       </div>
     );
   }
 
   return (
     <>
-      <form action={aksi} className="flex flex-col gap-4 rounded-3xl bg-white p-5 shadow-sm">
+      <form action={aksi} className="flex flex-col gap-4 rounded-3xl bg-white p-5">
         <input type="hidden" name="sesi_id" value={sesiId} />
         <input type="hidden" name="peserta_id" value={dipilih?.id ?? ""} />
+        <input type="hidden" name="status" value={status} />
 
         <div className="relative flex flex-col gap-1.5">
-          <label htmlFor="cari-nama" className="text-sm font-bold">Nama peserta</label>
+          <label htmlFor="cari-nama" className="text-sm font-extrabold">Nama peserta</label>
           <input
             id="cari-nama"
             role="combobox"
@@ -65,7 +69,7 @@ export default function FormAbsen({ sesiId, peserta }: { sesiId: string; peserta
             className={inputKelas}
           />
           {terbuka && !dipilih && (
-            <ul id="daftar-nama" role="listbox" className="absolute left-0 right-0 top-full z-10 mt-1 max-h-64 overflow-y-auto rounded-2xl border border-garis bg-white p-1 shadow-lg">
+            <ul id="daftar-nama" role="listbox" className="kaca-blur absolute left-0 right-0 top-full z-10 mt-1 max-h-64 overflow-y-auto rounded-2xl border border-white/80 bg-white p-1.5 shadow-xl">
               {daftar.length === 0 && <li className="px-3 py-3 text-sm text-redup">Nama tidak ditemukan. Hubungi pengurus.</li>}
               {daftar.map((p) => (
                 <li key={p.id} role="option" aria-selected="false">
@@ -79,21 +83,27 @@ export default function FormAbsen({ sesiId, peserta }: { sesiId: string; peserta
         </div>
 
         <div className="flex flex-col gap-1.5">
-          <span className="text-sm font-bold">Kategori</span>
-          <div className="flex min-h-12 items-center justify-between rounded-2xl bg-hijau-muda px-4 text-base">
+          <span className="text-sm font-extrabold">Kategori</span>
+          <div className="flex min-h-12 items-center justify-between rounded-2xl bg-hijau-tua/[.07] px-4 text-base">
             <span className="font-extrabold">{dipilih?.kategori ?? "-"}</span>
             <span className="text-xs text-redup">Terisi otomatis</span>
           </div>
         </div>
 
         <fieldset className="flex flex-col gap-1.5">
-          <legend className="mb-1.5 text-sm font-bold">Keterangan</legend>
-          <div className="grid grid-cols-3 gap-2">
-            {["Hadir", "Izin", "Sakit"].map((s, i) => (
-              <label key={s} className="has-[:checked]:bg-hijau has-[:checked]:text-white flex h-12 cursor-pointer items-center justify-center rounded-2xl bg-hijau-muda text-base font-extrabold text-hijau-tua">
-                <input type="radio" name="status" value={s} defaultChecked={i === 0} className="sr-only" />
+          <legend className="mb-1.5 text-sm font-extrabold">Keterangan</legend>
+          <div className="flex gap-1 rounded-full bg-hijau-tua/[.08] p-1 shadow-inner" role="radiogroup">
+            {STATUS.map((s) => (
+              <button
+                key={s}
+                type="button"
+                role="radio"
+                aria-checked={status === s}
+                onClick={() => setStatus(s)}
+                className={`flex h-12 flex-1 items-center justify-center rounded-full text-base font-extrabold transition-colors duration-300 ${status === s ? "bg-hijau text-white" : "text-hijau-tua"}`}
+              >
                 {s}
-              </label>
+              </button>
             ))}
           </div>
         </fieldset>
@@ -103,7 +113,7 @@ export default function FormAbsen({ sesiId, peserta }: { sesiId: string; peserta
       </form>
 
       {peringatan && (
-        <div className="fixed inset-0 z-20 flex items-center justify-center bg-black/40 p-5" role="alertdialog" aria-modal="true" aria-label="Sudah absen">
+        <div className="fixed inset-0 z-20 flex items-center justify-center bg-hijau-tua/40 p-5 backdrop-blur-sm" role="alertdialog" aria-modal="true" aria-label="Sudah absen">
           <div className="flex w-full max-w-sm flex-col gap-4 rounded-3xl bg-white p-6 text-center">
             <p className="text-xl font-extrabold">Anda sudah absen pengajian</p>
             <p className="text-redup">Absensi {hasil?.nama} sudah tercatat. Tidak perlu absen lagi.</p>
