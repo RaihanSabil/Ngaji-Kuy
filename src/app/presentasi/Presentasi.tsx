@@ -13,6 +13,7 @@ const WARNA: Record<Kriteria, string> = {
   "Sangat kurang": "bg-red-100 text-red-800", "-": "bg-neutral-200 text-redup",
 };
 const BARIS_PER_SLIDE = 9;
+const FOTO_PER_SLIDE = 4;
 
 function Slide({ judul, sub, children }: { judul: string; sub?: string; children: ReactNode }) {
   return (
@@ -23,6 +24,20 @@ function Slide({ judul, sub, children }: { judul: string; sub?: string; children
         {sub && <p className="text-[1.6cqw] text-redup">{sub}</p>}
       </div>
       <div className="min-h-0 flex-1">{children}</div>
+    </div>
+  );
+}
+
+function BingkaiFoto({ src, alt }: { src: string; alt: string }) {
+  return (
+    <div className="flex h-full w-full min-h-0 items-center justify-center overflow-hidden rounded-[1.4cqw] border border-garis/60 bg-white p-[0.8cqw] shadow-sm">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={src}
+        alt={alt}
+        className="max-h-full max-w-full rounded-[0.9cqw] object-contain"
+        loading="eager"
+      />
     </div>
   );
 }
@@ -205,20 +220,66 @@ function buatSlide(l: LaporanBulanan): ReactNode[] {
   });
 
   l.dokumentasi.forEach((d, di) => {
-    slide.push(
-      <Slide key={`dok-${di}`} judul={d.judul} sub={d.tampilTanggal && d.tanggal ? new Date(`${d.tanggal}T00:00:00Z`).toLocaleDateString("id-ID", { timeZone: "UTC", day: "numeric", month: "long", year: "numeric" }) : "Dokumentasi kegiatan"}>
-        {d.foto.length === 0 ? (
+    const tanggalText = d.tampilTanggal && d.tanggal
+      ? new Date(`${d.tanggal}T00:00:00Z`).toLocaleDateString("id-ID", { timeZone: "UTC", day: "numeric", month: "long", year: "numeric" })
+      : "Dokumentasi kegiatan";
+
+    if (d.foto.length === 0) {
+      slide.push(
+        <Slide key={`dok-${di}`} judul={d.judul} sub={tanggalText}>
           <p className="text-[2cqw] text-redup">Foto sudah tidak tersedia.</p>
-        ) : (
-          <div className={`grid h-full gap-[1.2cqw] ${d.foto.length === 1 ? "grid-cols-1" : d.foto.length <= 4 ? "grid-cols-2" : "grid-cols-3"}`}>
-            {d.foto.map((u, k) => (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img key={k} src={u} alt={`Foto ${d.judul}`} className="h-full max-h-[34cqw] w-full rounded-[1.4cqw] bg-white object-cover" />
-            ))}
+        </Slide>,
+      );
+      return;
+    }
+
+    const bagianFoto = bagi(d.foto, FOTO_PER_SLIDE);
+    bagianFoto.forEach((grupFoto, idxBagian) => {
+      const subJudul = bagianFoto.length > 1
+        ? `${tanggalText} · bagian ${idxBagian + 1} dari ${bagianFoto.length}`
+        : tanggalText;
+      const jumlah = grupFoto.length;
+
+      slide.push(
+        <Slide key={`dok-${di}-${idxBagian}`} judul={d.judul} sub={subJudul}>
+          <div className="flex h-full w-full items-center justify-center">
+            {jumlah === 1 && (
+              <div className="h-[34cqw] w-[58cqw] max-w-full">
+                <BingkaiFoto src={grupFoto[0]} alt={`Foto ${d.judul}`} />
+              </div>
+            )}
+
+            {jumlah === 2 && (
+              <div className="grid h-[33cqw] w-full grid-cols-2 gap-[1.6cqw]">
+                {grupFoto.map((u, k) => (
+                  <BingkaiFoto key={k} src={u} alt={`Foto ${d.judul} ${k + 1}`} />
+                ))}
+              </div>
+            )}
+
+            {jumlah === 3 && (
+              <div className="grid h-[36cqw] w-full grid-cols-12 gap-[1.4cqw]">
+                <div className="col-span-7 h-full min-h-0">
+                  <BingkaiFoto src={grupFoto[0]} alt={`Foto ${d.judul} 1`} />
+                </div>
+                <div className="col-span-5 grid h-full min-h-0 grid-rows-2 gap-[1.4cqw]">
+                  <BingkaiFoto src={grupFoto[1]} alt={`Foto ${d.judul} 2`} />
+                  <BingkaiFoto src={grupFoto[2]} alt={`Foto ${d.judul} 3`} />
+                </div>
+              </div>
+            )}
+
+            {jumlah >= 4 && (
+              <div className="grid h-[36cqw] w-full grid-cols-2 grid-rows-2 gap-[1.4cqw]">
+                {grupFoto.slice(0, 4).map((u, k) => (
+                  <BingkaiFoto key={k} src={u} alt={`Foto ${d.judul} ${k + 1}`} />
+                ))}
+              </div>
+            )}
           </div>
-        )}
-      </Slide>,
-    );
+        </Slide>,
+      );
+    });
   });
 
   slide.push(
@@ -246,26 +307,78 @@ export default function Presentasi({ laporan }: { laporan: LaporanBulanan }) {
     return () => window.removeEventListener("keydown", tombol);
   }, [maju, mundur]);
 
-  const layarPenuh = () => {
-    if (document.fullscreenElement) void document.exitFullscreen();
-    else void kotak.current?.requestFullscreen();
+  const layarPenuh = async () => {
+    if (document.fullscreenElement) {
+      await document.exitFullscreen();
+      return;
+    }
+    try {
+      await kotak.current?.requestFullscreen();
+      const orientasi = screen.orientation as { lock?: (mode: string) => Promise<void> } | undefined;
+      await orientasi?.lock?.("landscape");
+    } catch {
+      // Abaikan jika browser perangkat tidak mendukung penguncian orientasi
+    }
   };
 
   return (
-    <div ref={kotak} className="flex min-h-dvh flex-col items-center justify-center bg-black">
-      <div className="flex w-full flex-1 items-center justify-center">
-        <div className="overflow-hidden" style={{ width: "min(100vw, calc((100dvh - 4rem) * 16 / 9))", aspectRatio: "16 / 9", containerType: "inline-size" }}>
+    <div ref={kotak} className="flex min-h-dvh w-full max-w-full flex-col items-center justify-between overflow-x-hidden bg-black">
+      <div className="relative flex w-full flex-1 items-center justify-center overflow-hidden">
+        <p className="pointer-events-none absolute top-3 z-10 hidden rounded-full bg-white/15 px-3.5 py-1 text-center text-xs font-medium text-white/85 backdrop-blur-sm max-sm:portrait:block">
+          Putar HP ke posisi miring untuk tampilan lebih besar
+        </p>
+        <div
+          className="overflow-hidden"
+          style={{
+            width: "min(100%, calc((100dvh - 4rem) * 16 / 9))",
+            aspectRatio: "16 / 9",
+            containerType: "inline-size",
+          }}
+        >
           {slide[i]}
         </div>
       </div>
-      <div className="flex h-16 w-full items-center justify-between gap-2 bg-white px-3">
-        <Link href={`/pengurus/laporan?bulan=${laporan.bulan}`} className="inline-flex h-11 items-center rounded-xl border-[1.5px] border-garis px-4 text-sm font-extrabold text-hijau-tua">Keluar</Link>
-        <div className="flex items-center gap-2">
-          <button type="button" onClick={mundur} disabled={i === 0} aria-label="Sebelumnya" className="h-11 rounded-xl bg-hijau-muda px-5 text-sm font-extrabold text-hijau-tua disabled:opacity-40">← Sebelumnya</button>
-          <span className="w-20 text-center text-sm font-bold">{i + 1} / {slide.length}</span>
-          <button type="button" onClick={maju} disabled={i === slide.length - 1} aria-label="Berikutnya" className="h-11 rounded-xl bg-hijau px-5 text-sm font-extrabold text-white disabled:opacity-40">Berikutnya →</button>
+
+      <div className="flex h-16 w-full shrink-0 items-center justify-between gap-1.5 bg-white px-2 sm:gap-2 sm:px-3">
+        <Link
+          href={`/pengurus/laporan?bulan=${laporan.bulan}`}
+          className="inline-flex h-10 shrink-0 items-center whitespace-nowrap rounded-xl border-[1.5px] border-garis px-2.5 text-xs font-extrabold text-hijau-tua sm:h-11 sm:px-4 sm:text-sm"
+        >
+          Keluar
+        </Link>
+
+        <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
+          <button
+            type="button"
+            onClick={mundur}
+            disabled={i === 0}
+            aria-label="Sebelumnya"
+            className="h-10 shrink-0 whitespace-nowrap rounded-xl bg-hijau-muda px-3 text-xs font-extrabold text-hijau-tua disabled:opacity-40 sm:h-11 sm:px-5 sm:text-sm"
+          >
+            ← <span className="hidden xs:inline sm:inline">Sebelumnya</span>
+          </button>
+          <span className="min-w-12 text-center text-xs font-bold tabular-nums sm:w-20 sm:text-sm">
+            {i + 1} / {slide.length}
+          </span>
+          <button
+            type="button"
+            onClick={maju}
+            disabled={i === slide.length - 1}
+            aria-label="Berikutnya"
+            className="h-10 shrink-0 whitespace-nowrap rounded-xl bg-hijau px-3 text-xs font-extrabold text-white disabled:opacity-40 sm:h-11 sm:px-5 sm:text-sm"
+          >
+            <span className="hidden xs:inline sm:inline">Berikutnya </span>→
+          </button>
         </div>
-        <button type="button" onClick={layarPenuh} className="h-11 rounded-xl border-[1.5px] border-garis px-4 text-sm font-extrabold text-hijau-tua">Layar penuh</button>
+
+        <button
+          type="button"
+          onClick={layarPenuh}
+          className="h-10 shrink-0 whitespace-nowrap rounded-xl border-[1.5px] border-garis px-2.5 text-xs font-extrabold text-hijau-tua sm:h-11 sm:px-4 sm:text-sm"
+        >
+          <span className="sm:hidden">Penuh</span>
+          <span className="hidden sm:inline">Layar penuh</span>
+        </button>
       </div>
     </div>
   );

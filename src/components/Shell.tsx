@@ -39,17 +39,23 @@ export default function Shell({ profil, children }: { profil: Profil; children: 
 
   return (
     <div className="min-h-dvh md:flex">
-      <aside className="hidden w-64 shrink-0 flex-col justify-between rounded-r-3xl bg-white p-4 md:sticky md:top-0 md:flex md:h-dvh">
-        <nav className="flex flex-col gap-1" aria-label="Menu utama">
-          <div className="px-2 pb-4 pt-2"><Logo varian="kata" lebar={170} /></div>
+      <aside className="hidden w-64 shrink-0 flex-col justify-between gap-3 rounded-r-3xl bg-white p-4 md:sticky md:top-0 md:flex md:h-dvh">
+        <div className="shrink-0 px-2 pb-2 pt-2">
+          <Logo varian="kata" lebar={170} />
+        </div>
+
+        <nav className="min-h-0 flex-1 overflow-y-auto pr-1 flex flex-col gap-1" aria-label="Menu utama">
           {samping.map((m) => (
             <NavLink key={m.href} href={m.href} varian="sisi">{m.label}</NavLink>
           ))}
         </nav>
-        <div className="flex flex-col gap-2 border-t border-garis/60 pt-3">
-          <p className="px-3 text-sm font-extrabold">{profil.nama_lengkap}</p>
-          <p className="px-3 text-xs text-redup">{profil.peran}</p>
-          <TombolKeluar kelas="min-h-11 w-full rounded-full border-[1.5px] border-garis px-3 text-sm font-extrabold text-hijau-tua" />
+
+        <div className="shrink-0 rounded-2xl border border-garis/60 bg-krem/65 p-3">
+          <div className="mb-2.5 px-1">
+            <p className="truncate text-sm font-extrabold text-teks">{profil.nama_lengkap}</p>
+            <p className="text-xs font-semibold text-redup">{profil.peran}</p>
+          </div>
+          <TombolKeluar kelas="min-h-10 w-full rounded-xl border-[1.5px] border-garis bg-white px-3 text-sm font-extrabold text-hijau-tua hover:border-hijau/50" />
         </div>
       </aside>
 
