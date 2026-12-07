@@ -265,10 +265,10 @@ export async function ambilLaporanBulanan(bulan: string): Promise<LaporanBulanan
     foto: d.dokumentasi_foto.filter((f) => !f.dihapus_pada).sort((a, b) => a.diunggah_pada.localeCompare(b.diunggah_pada)).flatMap((f) => { const u = urlFoto.get(f.berkas); return u ? [u] : []; }),
   }));
 
-  const lalu: LaporanBulanan["lalu"] = {};
-  kelompokLalu.forEach((k) => (lalu[k.kelompok] = { sesi: k.sesi, H: k.H, I: k.I, S: k.S, A: k.A, persen: k.persen }));
+  const petaLalu: LaporanBulanan["lalu"] = {};
+  kelompokLalu.forEach((k) => (petaLalu[k.kelompok] = { sesi: k.sesi, H: k.H, I: k.I, S: k.S, A: k.A, persen: k.persen }));
 
-  return { lalu, mustin, dokumentasi, bulan, namaBulan: namaBulanID(bulan), ambangBaik: ambang, kelompok, sensus: [...petaSensus.values()], event, materi, target, catatan, persenLalu, ringkasan };
+  return { lalu: petaLalu, mustin, dokumentasi, bulan, namaBulan: namaBulanID(bulan), ambangBaik: ambang, kelompok, sensus: [...petaSensus.values()], event, materi, target, catatan, persenLalu, ringkasan };
 }
 
 export const labelJenisMateri = (j: JenisMateri) => LABEL_MATERI[j];
