@@ -16,8 +16,10 @@ const kosong = (): Sebaran => ({ Baik: 0, Cukup: 0, Kurang: 0, "Sangat kurang": 
 export type StatKelompok = {
   kelompok: string; sesi: number; H: number; I: number; S: number; A: number; persen: number;
   peserta: BarisPeserta[]; sebaran: Sebaran; perJk: { L: Sebaran; P: Sebaran };
+  perSesi: { tanggal: string; H: number; I: number; S: number; A: number }[];
+  perKategori: { kategori: string; H: number; I: number; S: number; A: number; peserta: number }[];
 };
-export type SensusBaris = { kategori: string; L: number; P: number; total: number };
+export type SensusBaris = { kategori: string; L: number; P: number; total: number; nonaktif: number };
 export type EventBaris = { judul: string; tanggal: string; hadir: number; sasaran: number };
 export type MateriBaris = { tanggal: string; jenis: JenisMateri; judul: string; halaman: string | null; penunjang: string | null };
 export type TargetBaris = { periode: string; quran: string; hadist: string } | null;
@@ -29,6 +31,7 @@ export type LaporanBulanan = {
   mustin: MustinLaporan[]; dokumentasi: DokumentasiLaporan[];
   bulan: string; namaBulan: string; ambangBaik: number;
   kelompok: StatKelompok[]; sensus: SensusBaris[]; event: EventBaris[];
+  lalu: Record<string, { sesi: number; H: number; I: number; S: number; A: number; persen: number }>;
   materi: Record<string, MateriBaris[]>; target: Record<string, TargetBaris>; catatan: Record<string, string>;
   persenLalu: Record<string, number | null>; ringkasan: Record<string, string[]>;
 };
@@ -140,7 +143,21 @@ function hitungKelompok(d: Dasar, kel: { id: number; nama: string }, baris: Bari
     };
   }).sort((a, b) => a.nama.localeCompare(b.nama, "id"));
   const jumlah = total.H + total.I + total.S + total.A;
-  return { kelompok: kel.nama, sesi: sesiIds.size, ...total, persen: jumlah ? Math.round((total.H / jumlah) * 100) : 0, peserta, sebaran, perJk };
+  const sesiPeta = new Map<string, { tanggal: string; H: number; I: number; S: number; A: number }>();
+  for (const b of milik) {
+    const t = sesiPeta.get(b.sesi.id) ?? { tanggal: b.sesi.tanggal, H: 0, I: 0, S: 0, A: 0 };
+    t[b.status === "Hadir" ? "H" : b.status === "Izin" ? "I" : b.status === "Sakit" ? "S" : "A"] += 1;
+    sesiPeta.set(b.sesi.id, t);
+  }
+  const perSesi = [...sesiPeta.values()].sort((a, b) => a.tanggal.localeCompare(b.tanggal));
+  const katPeta = new Map<string, { kategori: string; H: number; I: number; S: number; A: number; peserta: number }>();
+  for (const b of peserta) {
+    const k = katPeta.get(b.kategori) ?? { kategori: b.kategori, H: 0, I: 0, S: 0, A: 0, peserta: 0 };
+    k.H += b.H; k.I += b.I; k.S += b.S; k.A += b.A; k.peserta += 1;
+    katPeta.set(b.kategori, k);
+  }
+  const perKategori = [...katPeta.values()].sort((a, b) => a.kategori.localeCompare(b.kategori, "id"));
+  return { kelompok: kel.nama, sesi: sesiIds.size, ...total, persen: jumlah ? Math.round((total.H / jumlah) * 100) : 0, peserta, sebaran, perJk, perSesi, perKategori };
 }
 
 function bulanBerikutnya(bulan: string) { return geserBulan(bulan, 1); }
@@ -184,11 +201,14 @@ export async function ambilLaporanBulanan(bulan: string): Promise<LaporanBulanan
   // Sensus peserta aktif per kategori.
   const petaSensus = new Map<string, SensusBaris>();
   const { data: kat } = await db.from("kategori").select("nama").order("urutan");
-  ((kat ?? []) as { nama: string }[]).forEach((k) => petaSensus.set(k.nama, { kategori: k.nama, L: 0, P: 0, total: 0 }));
+  ((kat ?? []) as { nama: string }[]).forEach((k) => petaSensus.set(k.nama, { kategori: k.nama, L: 0, P: 0, total: 0, nonaktif: 0 }));
   dasar.peserta.forEach((p) => {
-    if (p.status !== "aktif") return;
     const s = petaSensus.get(p.kategori);
     if (!s) return;
+    if (p.status !== "aktif") {
+      s.nonaktif += 1;
+      return;
+    }
     if (p.jk === "L") s.L += 1;
     else if (p.jk === "P") s.P += 1;
     s.total += 1;
@@ -245,7 +265,10 @@ export async function ambilLaporanBulanan(bulan: string): Promise<LaporanBulanan
     foto: d.dokumentasi_foto.filter((f) => !f.dihapus_pada).sort((a, b) => a.diunggah_pada.localeCompare(b.diunggah_pada)).flatMap((f) => { const u = urlFoto.get(f.berkas); return u ? [u] : []; }),
   }));
 
-  return { mustin, dokumentasi, bulan, namaBulan: namaBulanID(bulan), ambangBaik: ambang, kelompok, sensus: [...petaSensus.values()], event, materi, target, catatan, persenLalu, ringkasan };
+  const lalu: LaporanBulanan["lalu"] = {};
+  kelompokLalu.forEach((k) => (lalu[k.kelompok] = { sesi: k.sesi, H: k.H, I: k.I, S: k.S, A: k.A, persen: k.persen }));
+
+  return { lalu, mustin, dokumentasi, bulan, namaBulan: namaBulanID(bulan), ambangBaik: ambang, kelompok, sensus: [...petaSensus.values()], event, materi, target, catatan, persenLalu, ringkasan };
 }
 
 export const labelJenisMateri = (j: JenisMateri) => LABEL_MATERI[j];
@@ -253,7 +276,7 @@ export const labelJenisMateri = (j: JenisMateri) => LABEL_MATERI[j];
 // ---------- Laporan tahunan (tahun kalender) ----------
 export type TahunanKelompok = {
   kelompok: string;
-  bulan: { sesi: number; H: number; total: number; persen: number }[];
+  bulan: { sesi: number; H: number; I: number; S: number; A: number; total: number; persen: number }[];
   H: number; I: number; S: number; A: number; persen: number;
   peserta: { nama: string; H: number; sesi: number; persen: number }[];
 };
@@ -269,7 +292,8 @@ function ringkasTahun(d: Dasar, baris: BarisAbsen[], tahun: number): TahunanKelo
       const awal = `${tahun}-${String(i + 1).padStart(2, "0")}`;
       const bm = milik.filter((b) => b.sesi.tanggal.startsWith(awal));
       const H = bm.filter((b) => b.status === "Hadir").length;
-      return { sesi: new Set(bm.map((b) => b.sesi.id)).size, H, total: bm.length, persen: bm.length ? Math.round((H / bm.length) * 100) : 0 };
+      const n = (s: string) => bm.filter((b) => b.status === s).length;
+      return { sesi: new Set(bm.map((b) => b.sesi.id)).size, H, I: n("Izin"), S: n("Sakit"), A: n("Alfa"), total: bm.length, persen: bm.length ? Math.round((H / bm.length) * 100) : 0 };
     });
     const hitung = (s: string) => milik.filter((b) => b.status === s).length;
     const H = hitung("Hadir");

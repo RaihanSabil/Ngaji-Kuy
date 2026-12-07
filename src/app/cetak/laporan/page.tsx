@@ -5,6 +5,8 @@ import { LABEL_MATERI } from "@/lib/materi";
 import { sekarangWIB } from "@/lib/sesi";
 import { formatTanggal } from "@/lib/waktu";
 import TombolCetak from "./TombolCetak";
+import { BatangMendatar, Donat, Legenda, type Irisan } from "@/components/Grafik";
+import { URUTAN_HADIR, WARNA_HADIR, WARNA_KRITERIA } from "@/lib/warna";
 
 export const dynamic = "force-dynamic";
 
@@ -30,8 +32,8 @@ export default async function CetakLaporan({ searchParams }: { searchParams: Pro
 
       <h2 className="mb-1 font-extrabold">Sensus peserta aktif</h2>
       <table className="mb-4 w-full border-collapse text-left">
-        <thead><tr className="bg-neutral-100"><th className="border p-1.5">Kategori</th><th className="border p-1.5">Laki-laki</th><th className="border p-1.5">Perempuan</th><th className="border p-1.5">Total</th></tr></thead>
-        <tbody>{l.sensus.map((s) => <tr key={s.kategori}><td className="border p-1.5">{s.kategori}</td><td className="border p-1.5">{s.L}</td><td className="border p-1.5">{s.P}</td><td className="border p-1.5 font-bold">{s.total}</td></tr>)}</tbody>
+        <thead><tr className="bg-neutral-100"><th className="border p-1.5">Kategori</th><th className="border p-1.5">Laki-laki</th><th className="border p-1.5">Perempuan</th><th className="border p-1.5">Total aktif</th><th className="border p-1.5">Nonaktif</th></tr></thead>
+        <tbody>{l.sensus.map((s) => <tr key={s.kategori}><td className="border p-1.5">{s.kategori}</td><td className="border p-1.5">{s.L}</td><td className="border p-1.5">{s.P}</td><td className="border p-1.5 font-bold">{s.total}</td><td className="border p-1.5">{s.nonaktif}</td></tr>)}</tbody>
       </table>
 
       {l.kelompok.map((k) => (
@@ -39,10 +41,19 @@ export default async function CetakLaporan({ searchParams }: { searchParams: Pro
           <h2 className="mb-1 text-base font-extrabold">{k.kelompok}</h2>
           <p className="mb-1">{k.sesi} sesi · Hadir {k.H} · Izin {k.I} · Sakit {k.S} · Alfa {k.A} · {k.persen}% hadir</p>
           <p className="mb-2">Kriteria: {["Baik", "Cukup", "Kurang", "Sangat kurang"].map((n) => `${n} ${k.sebaran[n as keyof typeof k.sebaran]}`).join(" · ")}</p>
+          {k.sesi > 0 && (() => {
+            const kom: Irisan[] = URUTAN_HADIR.map((n) => ({ label: n, nilai: ({ Hadir: k.H, Izin: k.I, Sakit: k.S, Alfa: k.A } as const)[n], warna: WARNA_HADIR[n] }));
+            return (
+              <div className="mb-3 grid grid-cols-2 items-center gap-4 break-inside-avoid">
+                <div className="flex items-center gap-3"><div className="w-28"><Donat data={kom} ukuran={140} judul={`Komposisi kehadiran ${k.kelompok}`} tengah={`${k.persen}%`} subTengah="hadir" /></div><Legenda data={kom} kelas="flex-col text-xs" /></div>
+                <BatangMendatar kelas="text-xs" baris={(["Baik", "Cukup", "Kurang", "Sangat kurang"] as const).map((n) => ({ label: n, nilai: k.sebaran[n], warna: WARNA_KRITERIA[n] }))} />
+              </div>
+            );
+          })()}
           <ul className="mb-2 list-disc pl-5">{l.ringkasan[k.kelompok].map((t) => <li key={t}>{t}</li>)}</ul>
           <table className="w-full border-collapse text-left">
             <thead><tr className="bg-neutral-100"><th className="border p-1">No</th><th className="border p-1">Nama</th><th className="border p-1">L/P</th><th className="border p-1">Kategori</th><th className="border p-1">H</th><th className="border p-1">I</th><th className="border p-1">S</th><th className="border p-1">A</th><th className="border p-1">Kriteria</th></tr></thead>
-            <tbody>{k.peserta.map((b, i) => <tr key={b.id} className="break-inside-avoid"><td className="border p-1">{i + 1}</td><td className="border p-1">{b.nama}</td><td className="border p-1">{b.jk}</td><td className="border p-1">{b.kategori}</td><td className="border p-1">{b.H}</td><td className="border p-1">{b.I}</td><td className="border p-1">{b.S}</td><td className="border p-1">{b.A}</td><td className="border p-1">{b.kriteria}</td></tr>)}</tbody>
+            <tbody>{k.peserta.map((b, i) => <tr key={b.id} className="break-inside-avoid"><td className="border p-1">{i + 1}</td><td className="border p-1">{b.nama}</td><td className="border p-1">{b.jk}</td><td className="border p-1">{b.kategori}</td><td className="border p-1 font-bold" style={{ color: b.H ? WARNA_HADIR.Hadir : "#999" }}>{b.H}</td><td className="border p-1 font-bold" style={{ color: b.I ? WARNA_HADIR.Izin : "#999" }}>{b.I}</td><td className="border p-1 font-bold" style={{ color: b.S ? WARNA_HADIR.Sakit : "#999" }}>{b.S}</td><td className="border p-1 font-bold" style={{ color: b.A ? WARNA_HADIR.Alfa : "#999" }}>{b.A}</td><td className="border p-1">{b.kriteria}</td></tr>)}</tbody>
           </table>
           <h3 className="mb-1 mt-3 font-extrabold">Materi {k.kelompok}</h3>
           <ul className="list-disc pl-5">
