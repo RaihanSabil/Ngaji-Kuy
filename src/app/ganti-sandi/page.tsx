@@ -10,9 +10,12 @@ export default async function HalamanGantiSandi() {
   return (
     <main className="flex min-h-dvh items-center justify-center px-5 py-8">
       <div className="flex w-full max-w-sm flex-col gap-4 rounded-3xl bg-white p-6 shadow-sm">
-        <h1 className="text-2xl font-extrabold">Ganti kata sandi</h1>
+        <div>
+          <p className="text-xs font-extrabold uppercase tracking-wider text-hijau-tua">Aktivasi Akun</p>
+          <h1 className="mt-1 text-2xl font-extrabold">Buat kata sandi baru</h1>
+        </div>
         <p className="rounded-xl bg-kuning-muda px-3 py-2 text-sm text-kuning-tua">
-          Kata sandi sementara harus diganti sebelum kamu lanjut.
+          Halo <b>{profil.nama_lengkap}</b>, silakan buat kata sandi baru sebelum mulai menggunakan sistem.
         </p>
         <FormGantiSandi />
       </div>

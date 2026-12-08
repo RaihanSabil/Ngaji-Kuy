@@ -1,8 +1,49 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { aturUlangSandi, buatAkun, ubahAkun, type HasilAkun } from "./actions";
 import { inputKelas, tombolSekunder, tombolUtama } from "@/components/gaya";
+
+function KotakSandiSementara({
+  sandi,
+  keterangan,
+}: {
+  sandi: string;
+  keterangan: React.ReactNode;
+}) {
+  const [tersalin, setTersalin] = useState(false);
+
+  const salin = async () => {
+    try {
+      await navigator.clipboard.writeText(sandi);
+      setTersalin(true);
+      setTimeout(() => setTersalin(false), 2000);
+    } catch {
+      // Abaikan jika browser membatasi clipboard
+    }
+  };
+
+  return (
+    <div className="rounded-2xl bg-hijau-muda p-4 text-sm text-teks">
+      <div>{keterangan}</div>
+      <div className="mt-2.5 flex items-center justify-between gap-2 rounded-xl bg-white/80 px-3 py-2">
+        <code className="select-all font-mono text-base font-extrabold tracking-wide text-hijau-tua">
+          {sandi}
+        </code>
+        <button
+          type="button"
+          onClick={salin}
+          className="shrink-0 rounded-lg bg-hijau px-3 py-1.5 text-xs font-extrabold text-white transition hover:opacity-90"
+        >
+          {tersalin ? "Tersalin ✓" : "Salin"}
+        </button>
+      </div>
+      <p className="mt-2 text-xs text-redup">
+        Pengguna wajib menggantinya saat login berikutnya (langsung buat sandi baru tanpa input ulang sandi sementara).
+      </p>
+    </div>
+  );
+}
 
 export function FormAkunBaru() {
   const [hasil, aksi, proses] = useActionState<HasilAkun, FormData>(buatAkun, undefined);
@@ -35,14 +76,15 @@ export function FormAkunBaru() {
           {hasil.error}
         </p>
       )}
-      {hasil?.sukses && (
-        <div className="rounded-2xl bg-hijau-muda p-4 text-sm">
-          <p>
-            Akun <b>{hasil.namaPengguna}</b> dibuat. Kata sandi sementara (hanya tampil sekali, catat sekarang):
-          </p>
-          <p className="mt-2 select-all font-mono text-lg font-extrabold">{hasil.sandi}</p>
-          <p className="mt-1 text-redup">Pengurus wajib menggantinya saat login pertama.</p>
-        </div>
+      {hasil?.sukses && hasil.sandi && (
+        <KotakSandiSementara
+          sandi={hasil.sandi}
+          keterangan={
+            <p>
+              Akun <b>{hasil.namaPengguna}</b> berhasil dibuat. Kata sandi sementara (hanya tampil sekali, catat sekarang):
+            </p>
+          }
+        />
       )}
       <button type="submit" disabled={proses} className={tombolUtama}>
         {proses ? "Membuat..." : "Buat akun"}
@@ -55,22 +97,35 @@ export function TombolAturUlang({ id }: { id: string }) {
   const [hasil, aksi, proses] = useActionState<HasilAkun, FormData>(aturUlangSandi, undefined);
 
   return (
-    <form action={aksi} className="flex flex-col items-end gap-1">
+    <form action={aksi} className="flex flex-col items-end gap-2">
       <input type="hidden" name="id" value={id} />
       <button type="submit" disabled={proses} className={tombolSekunder}>
         {proses ? "Mengatur..." : "Atur ulang sandi"}
       </button>
       {hasil?.error && <p className="text-xs font-bold text-red-800">{hasil.error}</p>}
-      {hasil?.sukses && (
-        <p className="text-xs">
-          Sandi sementara baru: <span className="select-all font-mono font-extrabold">{hasil.sandi}</span>
-        </p>
+      {hasil?.sukses && hasil.sandi && (
+        <div className="w-full max-w-xs text-left">
+          <KotakSandiSementara
+            sandi={hasil.sandi}
+            keterangan={<p className="font-bold">Kata sandi sementara baru berhasil dibuat:</p>}
+          />
+        </div>
       )}
     </form>
   );
 }
 
-export function FormUbahAkun({ id, namaLengkap, namaPengguna, peran }: { id: string; namaLengkap: string; namaPengguna: string; peran: string }) {
+export function FormUbahAkun({
+  id,
+  namaLengkap,
+  namaPengguna,
+  peran,
+}: {
+  id: string;
+  namaLengkap: string;
+  namaPengguna: string;
+  peran: string;
+}) {
   const [hasil, aksi, proses] = useActionState<HasilAkun, FormData>(ubahAkun, undefined);
 
   return (
@@ -95,9 +150,19 @@ export function FormUbahAkun({ id, namaLengkap, namaPengguna, peran }: { id: str
           ))}
         </div>
       </fieldset>
-      {hasil?.error && <p role="alert" className="rounded-xl bg-red-50 px-3 py-2 text-sm font-bold text-red-800">{hasil.error}</p>}
-      {hasil?.sukses && <p role="status" className="rounded-xl bg-hijau-muda px-3 py-2 text-sm font-bold text-hijau-tua">Perubahan tersimpan.</p>}
-      <button type="submit" disabled={proses} className={tombolUtama}>{proses ? "Menyimpan..." : "Simpan perubahan"}</button>
+      {hasil?.error && (
+        <p role="alert" className="rounded-xl bg-red-50 px-3 py-2 text-sm font-bold text-red-800">
+          {hasil.error}
+        </p>
+      )}
+      {hasil?.sukses && (
+        <p role="status" className="rounded-xl bg-hijau-muda px-3 py-2 text-sm font-bold text-hijau-tua">
+          Perubahan tersimpan.
+        </p>
+      )}
+      <button type="submit" disabled={proses} className={tombolUtama}>
+        {proses ? "Menyimpan..." : "Simpan perubahan"}
+      </button>
     </form>
   );
 }
