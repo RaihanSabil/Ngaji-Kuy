@@ -1,71 +1,134 @@
-# Sistem Absensi Pengajian Remaja
+# Ngaji Kuy! — Sistem Informasi Absensi & Pembinaan Generus
 
-Modul 1 (fondasi): login nama pengguna, role Admin dan Pengurus, kerangka navigasi responsif, dan menu Akun untuk Admin.
-Modul 2: peserta (daftar, tambah, ubah, nonaktifkan, hapus oleh Admin, pindah kategori) dan impor Excel dengan template.
-Modul 3: jadwal sesi rutin dan event, halaman absensi peserta, absensi massal, buka/tutup absensi, dan penutupan otomatis.
-Modul berikutnya (peserta, absensi, materi, laporan, dll.) ditambahkan bertahap.
+<p align="center"> <strong>Aplikasi Web Manajemen Kehadiran, Capaian Materi, dan Evaluasi Bulanan Pengajian Remaja & Muda-Mudi</strong> </p>
 
-## Yang dipakai
-Next.js (App Router) + TypeScript + Tailwind CSS, Supabase (database, login), Vercel (hosting).
+<p align="center"> <img src="https://img.shields.io/badge/Next.js-App_Router-000000?style=for-the-badge&logo=nextdotjs&logoColor=white" alt="Next.js" /> <img src="https://img.shields.io/badge/TypeScript-5.x-3178C6?style=for-the-badge&logo=typescript&logoColor=white" alt="TypeScript" /> <img src="https://img.shields.io/badge/Tailwind_CSS-Modern_UI-06B6D4?style=for-the-badge&logo=tailwindcss&logoColor=white" alt="Tailwind CSS" /> <img src="https://img.shields.io/badge/Supabase-PostgreSQL\_&\_Auth-3ECF8E?style=for-the-badge&logo=supabase&logoColor=white" alt="Supabase" /> <img src="https://img.shields.io/badge/Vercel-Deployed-000000?style=for-the-badge&logo=vercel&logoColor=white" alt="Vercel" /> </p>
 
-## Pemasangan, langkah demi langkah
+---
 
-### 1. Siapkan proyek di komputer
-1. Pasang Node.js versi 20 atau lebih baru.
-2. Buka folder proyek ini di terminal, lalu jalankan: `npm install`
+## Tentang Proyek
 
-### 2. Buat proyek Supabase
-1. Di supabase.com, buat proyek baru. Pilih wilayah terdekat (Singapore) dan simpan kata sandi database.
-2. Buka **SQL Editor**. Tempel seluruh isi `supabase/migrations/0001_fondasi.sql`, lalu **Run**. Lalu tempel isi `supabase/migrations/0002_hak_akses.sql`, **Run** (memberi hak akses tabel, wajib untuk proyek Supabase baru). Lalu tempel isi `supabase/migrations/0003_peserta.sql`, **Run** (Modul 2: peserta). Terakhir tempel isi `supabase/migrations/0004_sesi_absensi.sql`, **Run** (Modul 3: sesi dan absensi).
-3. Buka **Authentication > Sign In / Providers**, lalu **matikan** pilihan yang mengizinkan pendaftaran pengguna baru (Allow new users to sign up). Akun hanya boleh dibuat Admin.
-4. Buka **Project Settings > API**. Catat tiga nilai: Project URL, kunci publik (anon atau publishable), dan kunci rahasia (service role atau secret).
+**Ngaji Kuy!** adalah sistem aplikasi web full-stack berbasis *mobile-first* yang dirancang untuk mendigitalisasi administrasi pengajian remaja dan muda-mudi. Sistem ini menggantikan pencatatan kehadiran manual menjadi alur terintegrasi mulai dari *check-in* mandiri peserta lewat ponsel, pemantauan real-time oleh pengurus, penutupan sesi otomatis berbasis *cron job*, rekapitulasi laporan bulanan maupun tahunan, hingga mode presentasi proyektor `16:9` untuk musyawarah evaluasi rutin.
 
-### 3. Isi pengaturan lokal
-1. Salin `.env.example` menjadi `.env.local`.
-2. Isi tiga nilai dari langkah 2. Kunci rahasia jangan dibagikan dan jangan diunggah ke GitHub (`.env.local` sudah diabaikan oleh git).
+---
 
-### 4. Buat akun Admin pertama
+## Fitur Utama
+
+### 1. Portal Check-In Peserta (Mobile-First)
+
+* **Pencarian Nama Instan (*Searchable Autocomplete*):** Peserta cukup mengetik beberapa huruf namanya untuk memilih dari daftar aktif, mencegah kesalahan ketik (*typo*) maupun duplikasi data.
+* **Validasi Waktu & Sesi Otomatis:** Tanggal, hari, dan jam kehadiran tercatat otomatis sesuai waktu server saat sesi pengajian berstatus aktif.
+* **Pilihan Status Kehadiran & Izin:** Mendukung pencatatan status **Hadir** maupun **Izin** (dilengkapi kolom keterangan alasan berhalangan hadir).
+
+### 2. Manajemen Sesi & Otomatisasi "Alpha"
+
+* **Jadwal & Kontrol Sesi Pengurus:** Pengurus dapat membuka, memantau, atau menutup sesi pengajian sesuai kelompok binaan (*Pengajian Remaja* dan *Pengajian Muda-Mudi*).
+* **Penutupan Sesi Otomatis (*Cron Job*):** Endpoint terproteksi (`/api/cron/tutup-sesi`) yang berjalan terjadwal untuk menutup sesi yang melewati batas waktu secara otomatis.
+* **Kalkulasi Alpha Dinamis:** Peserta aktif yang tidak mengirimkan konfirmasi kehadiran hingga sesi ditutup otomatis diklasifikasikan sebagai **Alpha** dalam rekapitulasi.
+
+### 3. Laporan Interaktif, Ekspor & Cetak
+
+* **Dashboard Analitik Bulanan & Tahunan:** Visualisasi grafik interaktif (diagram donat komposisi kehadiran, tren kehadiran per sesi, sebaran kategori APR/AR/GPN, serta perbandingan metrik dengan bulan sebelumnya).
+* **Penilaian Kriteria Keaktifan:** Klasifikasi otomatis status keaktifan peserta (*Baik*, *Cukup*, *Kurang*, *Sangat kurang*) berdasarkan ambang persentase kehadiran.
+* **Ekspor Excel (`.xlsx`) & Mode Cetak:** Unduh rekapitulasi bulanan dan tahunan ke berkas Excel terstruktur maupun cetak laporan bersih ramah kertas (`@media print`).
+
+### 4. Mode Presentasi Proyektor (`16:9`)
+
+* **Kanvas Slide Adaptif:** Dirancang khusus dengan rasio `16:9` menggunakan unit responsif `cqw` agar proporsional baik di layar proyektor maupun ponsel mode lanskap (*fullscreen*).
+* **Generasi Slide Otomatis:** Menyusun seluruh materi musyawarah secara otomatis dari database—mulai dari *Slide Pembuka* (ringkasan peserta aktif, rata-rata kehadiran, dan jumlah sesi), *Data Sensus*, *Ringkasan & Grafik Kehadiran*, *Daftar Peserta*, *Capaian Materi (Al-Qur'an, Hadist, Penunjang)*, *Notulensi Mustin PH*, *Galeri Dokumentasi*, hingga *Slide Penutup*.
+
+### 5. Administrasi Pengurus, Materi & Keamanan Akun
+
+* **Manajemen Materi, Mustin PH & Dokumentasi:** Pencatatan kurikulum pengajian, target triwulan, notulensi musyawarah pengurus harian, dokumentasi foto kegiatan, serta kas pengajian.
+* **Keamanan Autentikasi Berlapis:**
+  * *Brute-force Protection:* Penguncian sementara otomatis selama 15 menit setelah 5 kali percobaan gagal per akun atau 20 kali per alamat IP.
+  * *Pembatasan Multi-Device (Maks. 3 Perangkat — FIFO):* Setiap akun dibatasi maksimal 3 sesi perangkat aktif bersamaan; login di perangkat ke-4 otomatis mengeluarkan sesi perangkat paling lama.
+  * *Aktivasi Sandi Baru & Auto-Logout:* Pengguna baru maupun akun yang diatur ulang sandinya wajib membuat kata sandi baru (minimal 8 karakter kombinasi huruf dan angka) saat login pertama kali, serta dilengkapi *auto-logout* setelah 1 jam tidak aktif.
+  * *Audit Trail (Activity Log):* Mencatat riwayat aktivitas penting pengurus dan admin untuk transparansi pengelolaan data.
+
+---
+
+## Arsitektur & Tumpukan Teknologi
+
+| Lapisan | Teknologi | Peran dalam Sistem |
+| :--- | :--- | :--- |
+| **Framework & Routing** | Next.js (App Router) & TypeScript | Server Components, Server Actions, API Routes, dan Middleware proteksi rute. |
+| **Antarmuka & Styling** | Tailwind CSS | Desain responsif *mobile-first*, tata letak proyektor `16:9`, dan gaya cetak khusus. |
+| **Database & Auth** | Supabase (PostgreSQL + Auth + Storage) | Penyimpanan relasional, Row Level Security (RLS), manajemen sesi, dan penyimpanan foto dokumentasi. |
+| **Visualisasi & Ekspor** | Custom SVG Charts & SheetJS (`xlsx`) | Grafik donat & batang bertumpuk tanpa beban bundle besar serta generator berkas Excel. |
+| **Deployment & Otomasi** | Vercel & Cron-Job.org | Continuous Deployment dari GitHub dan eksekusi penjadwalan penutup sesi otomatis. |
+
+---
+
+## Struktur Direktori Utama
+
+```text
+├── src/
+│   ├── app/
+│   │   ├── admin/               # Manajemen akun, pengaturan ambang, log aktivitas & cadangan
+│   │   ├── api/cron/tutup-sesi/ # Endpoint otomatisasi penutupan sesi pengajian
+│   │   ├── cetak/laporan/       # Tampilan laporan siap cetak (Print / PDF)
+│   │   ├── ganti-sandi/         # Alur pembaruan kata sandi wajib saat aktivasi/reset akun
+│   │   ├── keluar/              # Route handler logout lokal per perangkat
+│   │   ├── masuk/               # Autentikasi pengurus dengan rate-limiting & sesi FIFO
+│   │   ├── pengurus/            # Dashboard, peserta, jadwal sesi, materi, mustin, dokumentasi & laporan
+│   │   ├── presentasi/          # Mode presentasi proyektor 16:9 interaktif
+│   │   └── page.tsx             # Halaman check-in mandiri peserta
+│   ├── components/              # Komponen UI (Shell, Grafik SVG, KriteriaChip, FormAbsen)
+│   ├── lib/                     # Utilitas auth, laporan, batas login, logging & klien Supabase
+│   └── middleware.ts            # Validasi klaim sesi, batas diam 1 jam & pengecekan perangkat aktif
+└── supabase/
+    └── migrations/              # Skema tabel, relasi, indeks, dan kebijakan keamanan database
 ```
-node --env-file=.env.local scripts/buat-admin.mjs namaadmin "Nama Lengkap" "KataSandiKuat123"
-```
-Kata sandi minimal 8 karakter.
 
-### 5. Jalankan dan coba
-```
-npm run dev
-```
-Buka http://localhost:3000, klik **Pengurus? Masuk**, lalu masuk dengan akun Admin. Buka menu **Lainnya > Akun** (di layar lebar: menu samping **Akun**) untuk membuat akun Pengurus.
+---
 
-### 6. Pasang di Vercel
-1. Unggah proyek ke repositori GitHub.
-2. Di vercel.com, **Add New > Project**, pilih repositori itu.
-3. Pada **Environment Variables**, isi tiga nilai yang sama seperti `.env.local`.
-4. **Deploy**.
+## Instalasi & Menjalankan Secara Lokal
 
-## Catatan
-- Nama pengguna dipetakan ke email internal (`nama@pengajian.example.com`) hanya agar cocok dengan Supabase. Email tidak pernah dikirim.
-- Pembatasan percobaan login berulang dan batas sesi tidak aktif ditambahkan di modul pemolesan akhir.
+### Prasyarat
 
-## Kecepatan di Vercel
-- `vercel.json` mengatur fungsi server di wilayah **Singapura (sin1)**. Pilih wilayah database Supabase yang sama (Singapore). Kalau database kamu di wilayah lain, ubah nilai `regions` di `vercel.json` ke wilayah terdekat dengannya.
-- Setelah deploy, cek di Vercel: **Settings > Functions > Function Region** harus sama dengan wilayah Supabase.
+* **Node.js** versi 18.18 atau lebih baru
+* Akun dan proyek **Supabase** aktif
 
-## Penutupan sesi otomatis (cron-job.org)
-1. Buat kata kunci acak yang panjang, isi sebagai `CRON_SECRET` di `.env.local` dan di Environment Variables Vercel, lalu deploy ulang.
-2. Di cron-job.org, buat pekerjaan baru:
-   - URL: `https://ALAMAT-WEBSITEMU.vercel.app/api/cron/tutup-sesi`
-   - Jadwal: setiap 10 menit
-   - Di bagian **Advanced > Headers**, tambahkan `Authorization` dengan nilai `Bearer KATA_KUNCI_RAHASIA`
-3. Cron harian bawaan Vercel (00.05 WIB) ikut berjalan sebagai cadangan lewat `vercel.json`.
+### Langkah-langkah
 
-## Daftar periksa akhir sebelum dipakai
-1. SQL sudah dijalankan berurutan: 0001 sampai 0007.
-2. Penyimpanan Supabase punya dua bucket privat: `dokumentasi` dan `kas`.
-3. Environment Variables di Vercel terisi: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `CRON_SECRET`.
-4. Pendaftaran pengguna baru di Supabase dimatikan (Authentication).
-5. cron-job.org memanggil `/api/cron/tutup-sesi` setiap 10 menit (sekaligus menutup sesi, menghapus foto lewat 3 bulan, dan menjaga database tetap aktif).
-6. Unduh **Cadangan** (menu Admin) setiap awal bulan dan simpan di Google Drive.
+1. **Kloning repositori ini:**
 
-## Keamanan
-- Percobaan login salah 5 kali untuk satu nama pengguna (atau 20 kali dari satu alamat) mengunci login 15 menit.
-- Sesi otomatis berakhir jika 12 jam tidak ada aktivitas (ubah `BATAS_DIAM_MS` di `src/middleware.ts`).
+   ```bash
+   git clone https://github.com/RaihanSabil/Ngaji-Kuy.git
+   cd nama-repositori-anda
+   ```
+
+2. **Instal dependensi proyek:**
+
+   ```bash
+   npm install
+   ```
+
+3. **Siapkan database Supabase:**
+
+   * Buka menu **SQL Editor** pada dashboard proyek Supabase Anda.
+   * Jalankan seluruh berkas skrip SQL di dalam folder `supabase/migrations/` secara berurutan dari nomor awal hingga akhir.
+
+4. **Konfigurasi Environment Variables:** Salin berkas `.env.example` menjadi `.env.local`, lalu isi kredensial proyek Anda:
+
+   ```env
+   NEXT_PUBLIC_SUPABASE_URL=https://your-project-id.supabase.co
+   NEXT_PUBLIC_SUPABASE_ANON_KEY=your-anon-public-key
+   SUPABASE_SERVICE_ROLE_KEY=your-service-role-secret-key
+   CRON_SECRET=kata_kunci_acak_minimal_24_karakter
+   ```
+
+5. **Jalankan server pengembangan:**
+
+   ```bash
+   npm run dev
+   ```
+
+   Akses aplikasi melalui browser di `http://localhost:3000` (halaman peserta) atau `http://localhost:3000/masuk` (portal pengurus/admin).
+
+---
+
+## Kontribusi & Pengembangan
+
+Proyek ini dikembangkan sebagai solusi digitalisasi administrasi kegiatan pembinaan generasi muda sekaligus bagian dari portofolio pengembangan aplikasi web full-stack modern. Masukan dan pengembangan lanjutan selalu terbuka.
