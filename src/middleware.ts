@@ -5,8 +5,6 @@ type CookieParaSet = { name: string; value: string; options: CookieOptions };
 
 const BATAS_DIAM_MS = 60 * 60 * 1000; // keluar otomatis jika 1 jam tidak ada aktivitas
 
-// Menyegarkan sesi, memastikan sudah login, dan mengakhiri sesi yang lama tidak dipakai.
-// Pemeriksaan role, status aktif, dan kewajiban ganti sandi ada di layout (satu kali per permintaan).
 export async function middleware(request: NextRequest) {
   let response = NextResponse.next({ request });
 
@@ -27,6 +25,21 @@ export async function middleware(request: NextRequest) {
     },
   );
 
+  const sesiId = request.cookies.get("sesi_perangkat")?.value;
+
+  const hapusSesiLokal = async () => {
+    if (sesiId) {
+      await fetch(`${process.env.NEXT_PUBLIC_SUPABASE_URL}/rest/v1/sesi_aktif?id=eq.${encodeURIComponent(sesiId)}`, {
+        method: "DELETE",
+        headers: {
+          apikey: process.env.SUPABASE_SERVICE_ROLE_KEY!,
+          Authorization: `Bearer ${process.env.SUPABASE_SERVICE_ROLE_KEY!}`,
+        },
+      }).catch(() => {});
+    }
+    await supabase.auth.signOut({ scope: "local" });
+  };
+
   const keLogin = () => {
     const url = request.nextUrl.clone();
     url.pathname = "/masuk";
@@ -34,20 +47,44 @@ export async function middleware(request: NextRequest) {
     const arah = NextResponse.redirect(url);
     response.cookies.getAll().forEach((c) => arah.cookies.set(c));
     arah.cookies.delete("aktif_terakhir");
+    arah.cookies.delete("sesi_perangkat");
     return arah;
   };
 
   const terakhir = Number(request.cookies.get("aktif_terakhir")?.value);
   if (terakhir && Date.now() - terakhir > BATAS_DIAM_MS) {
-    await supabase.auth.signOut();
+    await hapusSesiLokal();
     return keLogin();
   }
 
   const { data } = await supabase.auth.getClaims();
-  if (!data?.claims) return keLogin();
+  if (!data?.claims || !sesiId) {
+    await supabase.auth.signOut({ scope: "local" });
+    return keLogin();
+  }
+
+  // Cek apakah sesi perangkat masih terdaftar (belum tergeser FIFO)
+  const cekSesi = await fetch(
+    `${process.env.NEXT_PUBLIC_SUPABASE_URL}/rest/v1/sesi_aktif?id=eq.${encodeURIComponent(sesiId)}&select=id`,
+    {
+      headers: {
+        apikey: process.env.SUPABASE_SERVICE_ROLE_KEY!,
+        Authorization: `Bearer ${process.env.SUPABASE_SERVICE_ROLE_KEY!}`,
+      },
+    },
+  );
+  const barisSesi = cekSesi.ok ? ((await cekSesi.json()) as { id: string }[]) : [];
+  if (barisSesi.length === 0) {
+    await supabase.auth.signOut({ scope: "local" });
+    return keLogin();
+  }
 
   response.cookies.set("aktif_terakhir", String(Date.now()), {
-    httpOnly: true, sameSite: "lax", path: "/", secure: process.env.NODE_ENV === "production", maxAge: 60 * 60 * 24 * 30,
+    httpOnly: true,
+    sameSite: "lax",
+    path: "/",
+    secure: process.env.NODE_ENV === "production",
+    maxAge: 60 * 60 * 24 * 30,
   });
   return response;
 }
