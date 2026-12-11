@@ -1,25 +1,22 @@
 import Link from "next/link";
 import Hakcipta from "@/components/Hakcipta";
 import Logo from "@/components/Logo";
-import { buatClientAdmin } from "@/lib/supabase/admin";
-import { BUCKET_KAS, tautanFile } from "@/lib/penyimpanan";
+import { ambilPengaturanKeuangan } from "@/lib/keuangan";
 import SalinNomor from "./SalinNomor";
 
 export const dynamic = "force-dynamic";
 
-const rupiah = (n: unknown) => `Rp ${Number(n).toLocaleString("id-ID")}`;
+const rupiah = (n: number) => `Rp ${Math.round(n).toLocaleString("id-ID")}`;
 
-// Halaman uang kas (tanpa login).
+// Halaman uang kas publik (tanpa login), tersinkron dengan Pengaturan Keuangan.
 export default async function UangKas() {
-  const db = buatClientAdmin();
-  const [{ data: atur }, { data: rek }] = await Promise.all([
-    db.from("pengaturan").select("kunci, nilai").in("kunci", ["kas_AR", "kas_GPN", "kas_qris"]),
-    db.from("kas_rekening").select("id, jenis, nama, nomor, atas_nama").eq("aktif", true).order("urutan").order("nama"),
-  ]);
-  const nilai = new Map(((atur ?? []) as { kunci: string; nilai: unknown }[]).map((a) => [a.kunci, a.nilai]));
-  const rekening = (rek ?? []) as { id: string; jenis: string; nama: string; nomor: string; atas_nama: string }[];
-  const qrisJalur = typeof nilai.get("kas_qris") === "string" ? (nilai.get("kas_qris") as string) : "";
-  const qris = qrisJalur ? (await tautanFile(BUCKET_KAS, [qrisJalur])).get(qrisJalur) : undefined;
+  const pengaturan = await ambilPengaturanKeuangan();
+  const tarifPublik = (["APR", "AR", "GPN"] as const)
+    .map((k) => pengaturan.tarif[k])
+    .filter((t) => Boolean(t && t.tampilPublik));
+
+  const qris = pengaturan.qrisUrl;
+  const rekening = pengaturan.rekening;
 
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col gap-4 px-5 py-8">
@@ -28,8 +25,12 @@ export default async function UangKas() {
       <h1 className="text-3xl font-extrabold text-hijau-tua">Bayar Uang Kas</h1>
 
       <section className="rounded-3xl bg-hijau p-5 text-white">
-        <p className="text-sm font-bold">Nominal uang kas</p>
-        <p className="mt-1 text-xl font-extrabold">AR: {rupiah(nilai.get("kas_AR") ?? 0)} · GPN: {rupiah(nilai.get("kas_GPN") ?? 0)}</p>
+        <p className="text-sm font-bold">Nominal uang kas mingguan</p>
+        <p className="mt-1 text-xl font-extrabold">
+          {tarifPublik.length > 0
+            ? tarifPublik.map((t) => `${t.kategori}: ${rupiah(t.nominal)}`).join(" · ")
+            : "Tarif belum ditampilkan"}
+        </p>
       </section>
 
       {qris && (
@@ -47,9 +48,9 @@ export default async function UangKas() {
         {rekening.map((r) => (
           <div key={r.id} className="flex items-center justify-between gap-3 rounded-2xl bg-white p-4 shadow-sm">
             <div className="min-w-0">
-              <p className="text-sm font-extrabold text-hijau-tua">{r.nama}</p>
+              <p className="text-sm font-extrabold text-hijau-tua">{r.bank}</p>
               <p className="break-all text-lg font-extrabold tracking-wide">{r.nomor}</p>
-              <p className="text-sm text-redup">a.n. {r.atas_nama}</p>
+              {r.atasNama && <p className="text-sm text-redup">a.n. {r.atasNama}</p>}
             </div>
             <SalinNomor nomor={r.nomor} />
           </div>

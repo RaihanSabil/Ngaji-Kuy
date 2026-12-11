@@ -25,9 +25,6 @@ export default async function Pengaturan() {
         <h2 className="text-lg font-extrabold">Dokumentasi</h2>
         <p className="text-sm text-redup">Maksimal 5 foto per kegiatan. Foto dihapus otomatis setelah 3 bulan.</p>
       </div>
-      <Link href="/admin/pengaturan/kas" className="flex min-h-14 items-center justify-between rounded-3xl bg-white p-5 text-base font-extrabold shadow-sm">
-        Uang kas: rekening, QRIS, nominal<span aria-hidden>›</span>
-      </Link>
     </div>
   );
 }

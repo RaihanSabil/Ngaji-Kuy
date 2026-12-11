@@ -21,7 +21,9 @@ const TABEL: { nama: string; urut: string[]; kolom?: string }[] = [
   { nama: "mustin", urut: ["id"] },
   { nama: "mustin_poin", urut: ["id"] },
   { nama: "dokumentasi", urut: ["id"] },
-  { nama: "kas_rekening", urut: ["id"] },
+  { nama: "kas_transaksi", urut: ["id"] },
+  { nama: "kas_iuran_peserta", urut: ["id"] },
+  { nama: "tabungan_qurban_transaksi", urut: ["id"] },
   { nama: "pengaturan", urut: ["kunci"] },
   { nama: "profil", urut: ["id"], kolom: "id, nama_pengguna, nama_lengkap, role_id, aktif, wajib_ganti_sandi, login_terakhir, dibuat_pada" },
 ];
